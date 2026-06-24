@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Double Materiality of The Corporate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <style>
+    :root {
+      /* Functional ESG palette — fixed by project brand rules, do not deviate */
+      --agg-e: #4CAF50;  --agg-s: #2196F3;  --agg-g: #FF9800;
+      --ovl-e: #81C784;  --ovl-s: #64B5F6;  --ovl-g: #FFB74D;
+      --ink: #333333;
+      --border: #E0E0E0;
+      --grid: #F0F0F0;
+      --muted: #9E9E9E;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 40px 32px 64px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 24px;
+      letter-spacing: 0;
+    }
+
+    /* Chart */
+    .chart {
+      width: 100%;
+      max-width: 1100px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .topic-label { font-family: inherit; }
+    .zone-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+    }
+    .axis-title {
+      font-size: 12px;
+      font-weight: 500;
+      fill: var(--ink);
+    }
+    .tick-label { font-size: 11px; fill: var(--muted); }
+
+    /* Controls */
+    .controls { max-width: 1100px; margin: 24px auto 0; }
+    .control-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .control-row:first-child { margin-top: 0; }
+
+    .row-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-right: 8px;
+    }
+
+    /* ESG category toggle buttons */
+    .esg-btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 18px;
+      border: none;
+      border-radius: 0;
+      background: #F5F5F5;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .esg-btn[data-cat="E"].active { background: var(--agg-e); color: #fff; }
+    .esg-btn[data-cat="S"].active { background: var(--agg-s); color: #fff; }
+    .esg-btn[data-cat="G"].active { background: var(--agg-g); color: #fff; }
+
+    /* Stakeholder overlay buttons */
+    .sh-btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 400;
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      border-radius: 0;
+      background: #FFFFFF;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .sh-btn.active {
+      border-color: #333333;
+      font-weight: 600;
+      background: #F0F0F0;
+    }
+
+    /* Explain button */
+    .explain-btn {
+      font-family: inherit;
+      font-size: 12px;
+      width: 100%;
+      padding: 12px;
+      margin-top: 16px;
+      border: 1px solid #333333;
+      border-radius: 0;
+      background: #FFFFFF;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .explain-btn:hover:not(:disabled) { background: #F5F5F5; }
+    .explain-btn:disabled { cursor: default; color: var(--muted); }
+
+    /* Explanation panel */
+    .panel {
+      max-width: 1100px;
+      margin: 16px auto 0;
+      background: #FAFAFA;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 16px;
+    }
+    .panel[hidden] { display: none; }
+    .stale-banner {
+      font-size: 12px;
+      color: var(--muted);
+      background: #F0F0F0;
+      padding: 8px 12px;
+      margin: -16px -16px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .stale-banner[hidden] { display: none; }
+    .explanation-text { font-size: 13px; line-height: 1.6; color: var(--ink); }
+    .explanation-text p { margin: 0 0 12px; }
+    .explanation-text p:last-child { margin-bottom: 0; }
+    .explanation-text.error { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Double Materiality of The Corporate</h1>
+
+    <svg id="chart" class="chart" viewBox="0 0 1100 720" role="img"
+         aria-label="Double materiality scatter plot of 16 ESG topics"></svg>
+
+    <div class="controls">
+      <div class="control-row" id="esgRow">
+        <button class="esg-btn active" data-cat="E">Environmental (E)</button>
+        <button class="esg-btn active" data-cat="S">Social (S)</button>
+        <button class="esg-btn active" data-cat="G">Governance (G)</button>
+      </div>
+
+      <div class="control-row" id="shRow">
+        <span class="row-label">Stakeholder View:</span>
+        <button class="sh-btn" data-sh="investors">Investors</button>
+        <button class="sh-btn" data-sh="customers">Customers</button>
+        <button class="sh-btn" data-sh="employees">Employees</button>
+        <button class="sh-btn" data-sh="suppliers">Suppliers</button>
+      </div>
+
+      <button class="explain-btn" id="explainBtn">Explain this view</button>
+    </div>
+
+    <div class="panel" id="panel" hidden>
+      <div class="stale-banner" id="staleBanner" hidden>View has changed — click Explain to refresh.</div>
+      <div class="explanation-text" id="explanationText"></div>
+    </div>
+  </div>
+
+  <script>
+  // ---------------------------------------------------------------------------
+  // Data — hardcoded, copied exactly from product-spec.md. Do not alter scores.
+  // ---------------------------------------------------------------------------
+  const topics = [
+    { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 3.73, impact: 4.30 },
+    { name: "Energy Management & Renewable Transition", category: "E", financial: 3.58, impact: 3.80 },
+    { name: "Water Stewardship", category: "E", financial: 3.28, impact: 3.78 },
+    { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.03, impact: 4.33 },
+    { name: "Waste Generation & Circular Economy", category: "E", financial: 3.43, impact: 3.88 },
+    { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 3.70, impact: 4.28 },
+    { name: "Air Quality & Process Emissions", category: "E", financial: 3.18, impact: 3.55 },
+    { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.48, impact: 4.13 },
+    { name: "Occupational Health & Safety", category: "S", financial: 3.95, impact: 4.20 },
+    { name: "Labor Rights & Working Conditions", category: "S", financial: 4.43, impact: 4.58 },
+    { name: "Responsible Minerals Sourcing", category: "S", financial: 4.13, impact: 4.55 },
+    { name: "Community Impact & Local Employment", category: "S", financial: 3.13, impact: 3.70 },
+    { name: "Workforce Development & Skills", category: "S", financial: 3.63, impact: 3.35 },
+    { name: "Diversity, Equity & Inclusion", category: "S", financial: 3.20, impact: 3.43 },
+    { name: "ESG Governance & Board Accountability", category: "G", financial: 3.70, impact: 3.48 },
+    { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.33, impact: 4.05 }
+  ];
+
+  const stakeholderScores = {
+    investors: [
+      { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 4.6, impact: 4.2 },
+      { name: "Energy Management & Renewable Transition", category: "E", financial: 4.4, impact: 3.9 },
+      { name: "Water Stewardship", category: "E", financial: 4.1, impact: 3.8 },
+      { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.2, impact: 4.3 },
+      { name: "Waste Generation & Circular Economy", category: "E", financial: 3.5, impact: 3.7 },
+      { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.0, impact: 4.5 },
+      { name: "Air Quality & Process Emissions", category: "E", financial: 3.0, impact: 3.4 },
+      { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.9, impact: 4.4 },
+      { name: "Occupational Health & Safety", category: "S", financial: 4.0, impact: 4.2 },
+      { name: "Labor Rights & Working Conditions", category: "S", financial: 4.3, impact: 4.5 },
+      { name: "Responsible Minerals Sourcing", category: "S", financial: 4.5, impact: 4.7 },
+      { name: "Community Impact & Local Employment", category: "S", financial: 2.8, impact: 3.5 },
+      { name: "Workforce Development & Skills", category: "S", financial: 3.9, impact: 3.4 },
+      { name: "Diversity, Equity & Inclusion", category: "S", financial: 3.2, impact: 3.4 },
+      { name: "ESG Governance & Board Accountability", category: "G", financial: 4.6, impact: 4.2 },
+      { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.9, impact: 4.5 }
+    ],
+    customers: [
+      { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 4.0, impact: 4.7 },
+      { name: "Energy Management & Renewable Transition", category: "E", financial: 3.5, impact: 4.0 },
+      { name: "Water Stewardship", category: "E", financial: 3.0, impact: 3.5 },
+      { name: "Hazardous Materials & Chemical Management", category: "E", financial: 3.9, impact: 4.2 },
+      { name: "Waste Generation & Circular Economy", category: "E", financial: 4.2, impact: 4.5 },
+      { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.3, impact: 4.8 },
+      { name: "Air Quality & Process Emissions", category: "E", financial: 2.5, impact: 3.0 },
+      { name: "Product End-of-Life & E-Waste", category: "E", financial: 4.6, impact: 4.7 },
+      { name: "Occupational Health & Safety", category: "S", financial: 3.6, impact: 3.9 },
+      { name: "Labor Rights & Working Conditions", category: "S", financial: 4.7, impact: 4.8 },
+      { name: "Responsible Minerals Sourcing", category: "S", financial: 4.8, impact: 4.9 },
+      { name: "Community Impact & Local Employment", category: "S", financial: 2.5, impact: 3.2 },
+      { name: "Workforce Development & Skills", category: "S", financial: 3.2, impact: 3.0 },
+      { name: "Diversity, Equity & Inclusion", category: "S", financial: 3.0, impact: 3.2 },
+      { name: "ESG Governance & Board Accountability", category: "G", financial: 3.8, impact: 3.5 },
+      { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.5, impact: 4.1 }
+    ],
+    employees: [
+      { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 2.5, impact: 3.8 },
+      { name: "Energy Management & Renewable Transition", category: "E", financial: 2.2, impact: 3.0 },
+      { name: "Water Stewardship", category: "E", financial: 3.2, impact: 4.2 },
+      { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.5, impact: 4.8 },
+      { name: "Waste Generation & Circular Economy", category: "E", financial: 2.8, impact: 3.5 },
+      { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 2.0, impact: 3.2 },
+      { name: "Air Quality & Process Emissions", category: "E", financial: 4.4, impact: 4.6 },
+      { name: "Product End-of-Life & E-Waste", category: "E", financial: 2.4, impact: 3.6 },
+      { name: "Occupational Health & Safety", category: "S", financial: 4.8, impact: 4.9 },
+      { name: "Labor Rights & Working Conditions", category: "S", financial: 4.9, impact: 4.9 },
+      { name: "Responsible Minerals Sourcing", category: "S", financial: 2.6, impact: 3.8 },
+      { name: "Community Impact & Local Employment", category: "S", financial: 4.2, impact: 4.5 },
+      { name: "Workforce Development & Skills", category: "S", financial: 4.6, impact: 4.2 },
+      { name: "Diversity, Equity & Inclusion", category: "S", financial: 4.1, impact: 4.3 },
+      { name: "ESG Governance & Board Accountability", category: "G", financial: 3.0, impact: 3.2 },
+      { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 3.5, impact: 3.6 }
+    ],
+    suppliers: [
+      { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 3.8, impact: 4.5 },
+      { name: "Energy Management & Renewable Transition", category: "E", financial: 4.2, impact: 4.3 },
+      { name: "Water Stewardship", category: "E", financial: 2.8, impact: 3.6 },
+      { name: "Hazardous Materials & Chemical Management", category: "E", financial: 3.5, impact: 4.0 },
+      { name: "Waste Generation & Circular Economy", category: "E", financial: 3.2, impact: 3.8 },
+      { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.5, impact: 4.6 },
+      { name: "Air Quality & Process Emissions", category: "E", financial: 2.8, impact: 3.2 },
+      { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.0, impact: 3.8 },
+      { name: "Occupational Health & Safety", category: "S", financial: 3.4, impact: 3.8 },
+      { name: "Labor Rights & Working Conditions", category: "S", financial: 3.8, impact: 4.1 },
+      { name: "Responsible Minerals Sourcing", category: "S", financial: 4.6, impact: 4.8 },
+      { name: "Community Impact & Local Employment", category: "S", financial: 3.0, impact: 3.6 },
+      { name: "Workforce Development & Skills", category: "S", financial: 2.8, impact: 2.8 },
+      { name: "Diversity, Equity & Inclusion", category: "S", financial: 2.5, impact: 2.8 },
+      { name: "ESG Governance & Board Accountability", category: "G", financial: 3.4, impact: 3.0 },
+      { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.4, impact: 4.0 }
+    ]
+  };
+
+  // ---------------------------------------------------------------------------
+  // Color maps
+  // ---------------------------------------------------------------------------
+  const AGG = { E: "#4CAF50", S: "#2196F3", G: "#FF9800" };
+  const OVL = { E: "#81C784", S: "#64B5F6", G: "#FFB74D" };
+
+  // ---------------------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------------------
+  const categoryActive = { E: true, S: true, G: true };
+  let activeStakeholder = null;
+  let explanationRendered = false;
+  let viewChangedSinceExplain = false;
+
+  // ---------------------------------------------------------------------------
+  // Chart geometry
+  // ---------------------------------------------------------------------------
+  const W = 1100, H = 720;
+  const margin = { top: 28, right: 40, bottom: 64, left: 80 };
+  const innerW = W - margin.left - margin.right;   // 980
+  const innerH = H - margin.top - margin.bottom;   // 628
+
+  const x = d3.scaleLinear().domain([1, 5]).range([0, innerW]);
+  const y = d3.scaleLinear().domain([1, 5]).range([innerH, 0]);
+  const ticks = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+
+  const svg = d3.select("#chart");
+  const root = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+  // helper: zone rect from data-coords (solid pre-blended tint to avoid opacity
+  // stacking artifacts when zones overdraw to form L-shapes)
+  function zoneRect(g, x0, x1, y0, y1, fill) {
+    g.append("rect")
+      .attr("x", x(x0)).attr("y", y(y1))
+      .attr("width", x(x1) - x(x0)).attr("height", y(y0) - y(y1))
+      .attr("fill", fill);
+  }
+
+  // --- Layer groups (DOM order = render order) ---
+  const zonesG   = root.append("g");
+  const gridG    = root.append("g");
+  const axisG    = root.append("g");
+  const linesG   = root.append("g");   // overlay connecting lines
+  const overlayG = root.append("g");   // overlay dots
+  const leaderG  = root.append("g");   // faint label leader lines
+  const dotG     = root.append("g");   // aggregate dots
+  const labelG   = root.append("g");   // topic labels
+
+  // --- Background zones (overdraw to build the L-shapes) ---
+  // Watch List square, Not Material corner overdrawn on top
+  zoneRect(zonesG, 1, 3, 1, 3, "#DFE5E8");   // Watch List (blue-grey tint)
+  zoneRect(zonesG, 1, 2, 1, 2, "#ECECEC");   // Not Material (grey tint) overdraw
+  // Material full ">=3 on either axis" band (two rects), then Highly Material on top
+  zoneRect(zonesG, 3, 5, 1, 5, "#FDE5CC");   // Material vertical strip
+  zoneRect(zonesG, 1, 3, 3, 5, "#FDE5CC");   // Material horizontal strip
+  zoneRect(zonesG, 3.5, 5, 3.5, 5, "#F6D5D5"); // Highly Material overdraw
+
+  // Zone labels (tier name, in zone fill colour at full strength)
+  const zoneLabels = [
+    { text: "NOT MATERIAL",    fx: 1.5,  fy: 1.5,  color: "#9E9E9E", anchor: "middle" },
+    { text: "WATCH LIST",      fx: 2.5,  fy: 2.5,  color: "#607D8B", anchor: "middle" },
+    { text: "MATERIAL",        fx: 4.4,  fy: 1.6,  color: "#F57C00", anchor: "middle" },
+    { text: "HIGHLY MATERIAL", fx: 4.92, fy: 4.92, color: "#D32F2F", anchor: "end" }
+  ];
+  zonesG.selectAll(".zone-label").data(zoneLabels).enter().append("text")
+    .attr("class", "zone-label")
+    .attr("x", d => x(d.fx)).attr("y", d => y(d.fy))
+    .attr("text-anchor", d => d.anchor)
+    .attr("fill", d => d.color)
+    .text(d => d.text);
+
+  // --- Grid lines ---
+  gridG.selectAll(".grid-v").data(ticks).enter().append("line")
+    .attr("x1", d => x(d)).attr("x2", d => x(d))
+    .attr("y1", 0).attr("y2", innerH)
+    .attr("stroke", "#F0F0F0").attr("stroke-width", 1);
+  gridG.selectAll(".grid-h").data(ticks).enter().append("line")
+    .attr("x1", 0).attr("x2", innerW)
+    .attr("y1", d => y(d)).attr("y2", d => y(d))
+    .attr("stroke", "#F0F0F0").attr("stroke-width", 1);
+
+  // --- Axes (border, tick labels, titles) ---
+  axisG.append("rect")
+    .attr("x", 0).attr("y", 0).attr("width", innerW).attr("height", innerH)
+    .attr("fill", "none").attr("stroke", "#E0E0E0").attr("stroke-width", 1);
+
+  const fmt = d => (d % 1 === 0 ? d.toFixed(0) : d.toFixed(1));
+  axisG.selectAll(".tick-x").data(ticks).enter().append("text")
+    .attr("class", "tick-label")
+    .attr("x", d => x(d)).attr("y", innerH + 20)
+    .attr("text-anchor", "middle").text(fmt);
+  axisG.selectAll(".tick-y").data(ticks).enter().append("text")
+    .attr("class", "tick-label")
+    .attr("x", -12).attr("y", d => y(d) + 4)
+    .attr("text-anchor", "end").text(fmt);
+
+  axisG.append("text").attr("class", "axis-title")
+    .attr("x", innerW / 2).attr("y", innerH + 48)
+    .attr("text-anchor", "middle").text("Financial Materiality");
+  axisG.append("text").attr("class", "axis-title")
+    .attr("transform", `translate(${-56},${innerH / 2}) rotate(-90)`)
+    .attr("text-anchor", "middle").text("Impact Materiality");
+
+  // --- Aggregate dots ---
+  dotG.selectAll("circle").data(topics).enter().append("circle")
+    .attr("class", d => "agg-dot cat-" + d.category)
+    .attr("cx", d => x(d.financial)).attr("cy", d => y(d.impact))
+    .attr("r", 8)
+    .attr("fill", d => AGG[d.category])
+    .attr("stroke", "#FFFFFF").attr("stroke-width", 1.5);
+
+  // ---------------------------------------------------------------------------
+  // Label collision avoidance via force simulation with a rectangular
+  // separation force. Topic dots act as fixed obstacles so labels dodge them.
+  // ---------------------------------------------------------------------------
+  // one pass of pairwise rectangular separation; fixed nodes (dots) don't move
+  function separate(nodes, padding) {
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const ox = (a.w + b.w) / 2 + padding - Math.abs(dx);
+        const oy = (a.h + b.h) / 2 + padding - Math.abs(dy);
+        if (ox > 0 && oy > 0) {
+          const useX = ox < oy;
+          const overlap = useX ? ox : oy;
+          const dir = useX ? (dx < 0 ? -1 : 1) : (dy < 0 ? -1 : 1);
+          const aFixed = useX ? a.fx !== undefined : a.fy !== undefined;
+          const bFixed = useX ? b.fx !== undefined : b.fy !== undefined;
+          if (aFixed && bFixed) continue;
+          if (aFixed) { if (useX) b.x += dir * overlap; else b.y += dir * overlap; }
+          else if (bFixed) { if (useX) a.x -= dir * overlap; else a.y -= dir * overlap; }
+          else if (useX) { a.x -= dir * overlap / 2; b.x += dir * overlap / 2; }
+          else { a.y -= dir * overlap / 2; b.y += dir * overlap / 2; }
+        }
+      }
+    }
+  }
+
+  function rectCollide(padding) {
+    let nodes;
+    const force = () => separate(nodes, padding);
+    force.initialize = n => { nodes = n; };
+    return force;
+  }
+
+  // movable label nodes — seeded fanned radially outward from the cluster
+  // centroid so they spread instead of stacking before the simulation runs
+  const cx0 = d3.mean(topics, t => x(t.financial));
+  const cy0 = d3.mean(topics, t => y(t.impact));
+  const labelNodes = topics.map(t => {
+    const ax = x(t.financial), ay = y(t.impact);
+    let dx = ax - cx0, dy = ay - cy0;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len; dy /= len;
+    return {
+      name: t.name, cat: t.category,
+      anchorX: ax, anchorY: ay,
+      x: ax + dx * 26, y: ay + dy * 26,
+      w: 0, h: 14
+    };
+  });
+
+  // create label text first to measure widths
+  const labelSel = labelG.selectAll("text").data(labelNodes).enter().append("text")
+    .attr("class", d => "topic-label cat-" + d.cat)
+    .attr("font-size", 11).attr("fill", "#333333")
+    .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+    .text(d => d.name);
+  labelSel.each(function (d) { d.w = this.getComputedTextLength() + 4; });
+
+  // fixed dot obstacles
+  const obstacles = topics.map(t => ({
+    x: x(t.financial), y: y(t.impact), fx: x(t.financial), fy: y(t.impact), w: 22, h: 20
+  }));
+
+  const allNodes = labelNodes.concat(obstacles);
+  const clampLabels = () => labelNodes.forEach(n => {
+    n.x = Math.max(n.w / 2 + 2, Math.min(innerW - n.w / 2 - 2, n.x));
+    n.y = Math.max(9, Math.min(innerH - 7, n.y));
+  });
+
+  // Deterministic layout: seed Math.random during the simulation so label
+  // positions are byte-identical on every load (no jitter between presentations).
+  const _rand = Math.random;
+  let _seed = 20240607;
+  Math.random = () => { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; };
+
+  const sim = d3.forceSimulation(allNodes)
+    .force("x", d3.forceX(d => d.anchorX).strength(d => d.anchorX !== undefined ? 0.07 : 0))
+    .force("y", d3.forceY(d => d.anchorY).strength(d => d.anchorY !== undefined ? 0.07 : 0))
+    .force("charge", d3.forceManyBody().strength(d => d.anchorX !== undefined ? -70 : 0))
+    .force("collide", rectCollide(4))
+    .stop();
+
+  for (let i = 0; i < 800; i++) { sim.tick(); clampLabels(); }
+
+  // Simulated-annealing cleanup: a decaying random jitter (large enough to escape
+  // deep frustrated stacks) lets labels hop out of local minima while a weak tether
+  // keeps them near their dot; separation locks a non-overlapping layout. The seeded
+  // RNG makes the final placement identical on every load.
+  for (let i = 0; i < 800; i++) {
+    const j = 9 * (1 - i / 800);
+    labelNodes.forEach(n => {
+      n.x += (n.anchorX - n.x) * 0.02 + (Math.random() - 0.5) * j;
+      n.y += (n.anchorY - n.y) * 0.02 + (Math.random() - 0.5) * j;
+    });
+    separate(allNodes, 4);
+    clampLabels();
+  }
+
+  // Final de-stack: separate labels among themselves with the dot row excluded,
+  // so wide labels can slide vertically past dots instead of being blocked by
+  // them — this clears the stubborn frustrated stacks.
+  for (let i = 0; i < 250; i++) { separate(labelNodes, 4); clampLabels(); }
+  // Then nudge labels off dots, re-clearing label-label after each step and
+  // finishing on label-only passes so no two labels end up overlapping.
+  for (let i = 0; i < 80; i++) {
+    separate(allNodes, 3);
+    for (let k = 0; k < 4; k++) separate(labelNodes, 4);
+    clampLabels();
+  }
+
+  Math.random = _rand;
+  labelSel.attr("x", d => d.x).attr("y", d => d.y);
+
+  // faint leader lines for labels displaced from their dot
+  leaderG.selectAll("line").data(labelNodes).enter().append("line")
+    .attr("class", d => "leader cat-" + d.cat)
+    .attr("x1", d => d.anchorX).attr("y1", d => d.anchorY)
+    .attr("x2", d => d.x).attr("y2", d => d.y)
+    .attr("stroke", "#D9D9D9").attr("stroke-width", 0.75)
+    .style("display", d => Math.hypot(d.anchorX - d.x, d.anchorY - d.y) > 16 ? null : "none");
+
+  // ---------------------------------------------------------------------------
+  // Overlay (stakeholder) layer
+  // ---------------------------------------------------------------------------
+  function renderOverlay() {
+    linesG.selectAll("*").remove();
+    overlayG.selectAll("*").remove();
+    if (!activeStakeholder) return;
+
+    const list = stakeholderScores[activeStakeholder];
+    const byName = new Map(list.map(s => [s.name, s]));
+
+    topics.forEach(t => {
+      const s = byName.get(t.name);
+      if (!s) return;
+      const ax = x(t.financial), ay = y(t.impact);
+      const sx = x(s.financial), sy = y(s.impact);
+      const sameCoord = (s.financial === t.financial && s.impact === t.impact);
+
+      if (!sameCoord) {
+        linesG.append("line")
+          .attr("class", "connect cat-" + t.category)
+          .attr("x1", ax).attr("y1", ay).attr("x2", sx).attr("y2", sy)
+          .attr("stroke", OVL[t.category]).attr("stroke-width", 1)
+          .attr("stroke-dasharray", "3,3").attr("opacity", 0.6);
+      }
+
+      overlayG.append("circle")
+        .attr("class", "ovl-dot cat-" + t.category)
+        .attr("cx", sx).attr("cy", sy).attr("r", 6)
+        .attr("fill", OVL[t.category]).attr("stroke", "#FFFFFF").attr("stroke-width", 1);
+    });
+
+    updateVisibility();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Visibility — driven by E/S/G toggles across all layers
+  // ---------------------------------------------------------------------------
+  function updateVisibility() {
+    ["E", "S", "G"].forEach(c => {
+      svg.selectAll(".cat-" + c).style("display", categoryActive[c] ? null : "none");
+    });
+    // keep displaced-label leaders hidden when their label sits on the dot
+    leaderG.selectAll("line").each(function (d) {
+      if (Math.hypot(d.anchorX - d.x, d.anchorY - d.y) <= 16) this.style.display = "none";
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Stale-explanation flag
+  // ---------------------------------------------------------------------------
+  const panel = document.getElementById("panel");
+  const staleBanner = document.getElementById("staleBanner");
+  const explanationText = document.getElementById("explanationText");
+
+  function markViewChanged() {
+    if (explanationRendered) {
+      viewChangedSinceExplain = true;
+      staleBanner.hidden = false;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Controls
+  // ---------------------------------------------------------------------------
+  document.querySelectorAll(".esg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const c = btn.dataset.cat;
+      categoryActive[c] = !categoryActive[c];
+      btn.classList.toggle("active", categoryActive[c]);
+      updateVisibility();
+      markViewChanged();
+    });
+  });
+
+  const shButtons = document.querySelectorAll(".sh-btn");
+  shButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const sh = btn.dataset.sh;
+      if (activeStakeholder === sh) {
+        activeStakeholder = null;
+      } else {
+        activeStakeholder = sh;
+      }
+      shButtons.forEach(b => b.classList.toggle("active", b.dataset.sh === activeStakeholder));
+      renderOverlay();
+      markViewChanged();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Explain button → Netlify Function
+  // ---------------------------------------------------------------------------
+  const explainBtn = document.getElementById("explainBtn");
+
+  function renderExplanation(text) {
+    explanationText.classList.remove("error");
+    explanationText.textContent = "";
+    const paras = String(text).split(/\n\s*\n/).filter(p => p.trim());
+    (paras.length ? paras : [String(text)]).forEach(p => {
+      const el = document.createElement("p");
+      el.textContent = p.trim();
+      explanationText.appendChild(el);
+    });
+  }
+
+  function showError() {
+    explanationText.classList.add("error");
+    explanationText.textContent = "Unable to generate analysis. Check your connection and try again.";
+  }
+
+  explainBtn.addEventListener("click", async () => {
+    explainBtn.disabled = true;
+    explainBtn.textContent = "Generating analysis…";
+    panel.hidden = false;
+
+    const payload = {
+      activeStakeholder,
+      visibleCategories: ["E", "S", "G"].filter(c => categoryActive[c]),
+      topics,
+      stakeholderScores
+    };
+
+    try {
+      const res = await fetch("/.netlify/functions/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("Bad response");
+      const data = await res.json();
+      if (!data || typeof data.explanation !== "string") throw new Error("Malformed");
+      renderExplanation(data.explanation);
+      explanationRendered = true;
+      viewChangedSinceExplain = false;
+      staleBanner.hidden = true;
+    } catch (err) {
+      showError();
+    } finally {
+      explainBtn.disabled = false;
+      explainBtn.textContent = "Explain this view";
+    }
+  });
+
+  // initial paint
+  updateVisibility();
+  </script>
+</body>
+</html>
