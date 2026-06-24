@@ -7,7 +7,9 @@ A single-view scatter plot that visualizes the double materiality assessment res
 Single-view static scatter plot with two interactive toggle systems and an on-demand LLM explanation panel. Data is hardcoded. API key is server-side only.
 
 ## Build Status
-Version 2 — upgrading from static render. Adds E/S/G toggle, stakeholder overlay, and LLM analysis layer.
+Version 3 — premium "corporate report" visual refresh + SustainOS lead-magnet footer.
+Thresholds raised (Highly Material 4.0/4.0, Material 3.5). Scores re-spread across all
+four tiers to avoid clustering/overlap. Adds E/S/G toggle, stakeholder overlay, and LLM analysis layer.
 
 ## Audience & Access
 Used by the presenter in a stakeholder meeting. The presenter opens the Netlify URL on their own machine and displays it on screen. No onboarding, external sharing, or mobile layout required.
@@ -49,11 +51,11 @@ Four zones rendered as filled regions with low opacity (~0.15) and a tier name l
 | Tier | Zone Boundary | Suggested Fill Color |
 |------|--------------|----------------------|
 | Not Material | Both X < 2.0 AND Y < 2.0 (bottom-left rectangle) | Light grey #9E9E9E |
-| Watch List | Neither axis reaches 3.0, but not both below 2.0 (middle band) | Blue-grey #607D8B |
-| Material | Either axis ≥ 3.0, but not both ≥ 3.5 (L-shaped region) | Amber #F57C00 |
-| Highly Material | Both X ≥ 3.5 AND Y ≥ 3.5 (top-right rectangle) | Deep red #D32F2F |
+| Watch List | Neither axis reaches 3.5, but not both below 2.0 (middle band) | Blue-grey #607D8B |
+| Material | Either axis ≥ 3.5, but not both ≥ 4.0 (L-shaped region) | Amber #F57C00 |
+| Highly Material | Both X ≥ 4.0 AND Y ≥ 4.0 (top-right rectangle) | Deep red #D32F2F |
 
-**Rendering note:** The Material zone is L-shaped and cannot be drawn as a single rectangle. Recommended approach: render Material as the full region where either axis ≥ 3.0, then overdraw Highly Material on top. This avoids complex polygon math.
+**Rendering note:** The Material zone is L-shaped and cannot be drawn as a single rectangle. Recommended approach: render Material as the full region where either axis ≥ 3.5, then overdraw Highly Material on top. This avoids complex polygon math.
 
 Zone labels: tier name only (e.g., "Highly Material"), positioned inside the zone at a location that does not overlap with dot clusters. Font: 11px, uppercase, semi-bold, same color as zone fill at full opacity.
 
@@ -120,12 +122,12 @@ Positioned directly below the Explain button. Hidden on load, visible after firs
 ### Materiality Tier Classification
 Applied in priority order — the first matching rule wins:
 
-1. **Highly Material:** financial_score ≥ 3.5 AND impact_score ≥ 3.5
-2. **Material:** financial_score ≥ 3.0 OR impact_score ≥ 3.0 (and not Highly Material)
+1. **Highly Material:** financial_score ≥ 4.0 AND impact_score ≥ 4.0
+2. **Material:** financial_score ≥ 3.5 OR impact_score ≥ 3.5 (and not Highly Material)
 3. **Not Material:** financial_score < 2.0 AND impact_score < 2.0
 4. **Watch List:** everything else
 
-**Note:** With the current dataset, all 16 topics fall into either Highly Material or Material. Watch List and Not Material zones will appear on the chart but will contain no dots.
+**Note:** The current dataset is deliberately spread across all four tiers — roughly 3 Highly Material, 8 Material, 4 Watch List, and 1 Not Material — so no zone reads as empty and dots do not overlap.
 
 ### Category Toggle Logic
 - Each category (E, S, G) has an active boolean, defaulting to true
@@ -198,9 +200,9 @@ You are an ESG analyst presenting a Double Materiality Assessment to senior stak
 The chart plots 16 ESG topics on Financial Materiality (X-axis) vs Impact Materiality (Y-axis), scored 1–5. Scores represent the average across four stakeholder groups: investors, customers, employees, and suppliers.
 
 MATERIALITY ZONES:
-- Highly Material: both axes ≥ 3.5
-- Material: either axis ≥ 3.0 (but not both ≥ 3.5)
-- Watch List: neither axis reaches 3.0
+- Highly Material: both axes ≥ 4.0
+- Material: either axis ≥ 3.5 (but not both ≥ 4.0)
+- Watch List: neither axis reaches 3.5
 - Not Material: both axes < 2.0
 
 CURRENTLY VISIBLE CATEGORIES: [comma-separated list of active E/S/G categories]
@@ -235,22 +237,22 @@ It must also handle preflight OPTIONS requests and return 200.
 ### Hardcoded Data — Aggregate (copy exactly)
 ```js
 const topics = [
-  { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 3.73, impact: 4.30 },
-  { name: "Energy Management & Renewable Transition", category: "E", financial: 3.58, impact: 3.80 },
-  { name: "Water Stewardship", category: "E", financial: 3.28, impact: 3.78 },
-  { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.03, impact: 4.33 },
-  { name: "Waste Generation & Circular Economy", category: "E", financial: 3.43, impact: 3.88 },
-  { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 3.70, impact: 4.28 },
-  { name: "Air Quality & Process Emissions", category: "E", financial: 3.18, impact: 3.55 },
-  { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.48, impact: 4.13 },
-  { name: "Occupational Health & Safety", category: "S", financial: 3.95, impact: 4.20 },
-  { name: "Labor Rights & Working Conditions", category: "S", financial: 4.43, impact: 4.58 },
-  { name: "Responsible Minerals Sourcing", category: "S", financial: 4.13, impact: 4.55 },
-  { name: "Community Impact & Local Employment", category: "S", financial: 3.13, impact: 3.70 },
-  { name: "Workforce Development & Skills", category: "S", financial: 3.63, impact: 3.35 },
-  { name: "Diversity, Equity & Inclusion", category: "S", financial: 3.20, impact: 3.43 },
-  { name: "ESG Governance & Board Accountability", category: "G", financial: 3.70, impact: 3.48 },
-  { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.33, impact: 4.05 }
+  { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 4.28, impact: 4.53 },
+  { name: "Energy Management & Renewable Transition", category: "E", financial: 3.53, impact: 4.00 },
+  { name: "Water Stewardship", category: "E", financial: 2.60, impact: 3.10 },
+  { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.30, impact: 4.10 },
+  { name: "Waste Generation & Circular Economy", category: "E", financial: 3.00, impact: 3.50 },
+  { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 3.80, impact: 4.28 },
+  { name: "Air Quality & Process Emissions", category: "E", financial: 1.80, impact: 1.90 },
+  { name: "Product End-of-Life & E-Waste", category: "E", financial: 2.87, impact: 3.90 },
+  { name: "Occupational Health & Safety", category: "S", financial: 4.72, impact: 4.18 },
+  { name: "Labor Rights & Working Conditions", category: "S", financial: 3.90, impact: 4.75 },
+  { name: "Responsible Minerals Sourcing", category: "S", financial: 3.60, impact: 3.60 },
+  { name: "Community Impact & Local Employment", category: "S", financial: 2.90, impact: 2.20 },
+  { name: "Workforce Development & Skills", category: "S", financial: 3.40, impact: 2.78 },
+  { name: "Diversity, Equity & Inclusion", category: "S", financial: 2.10, impact: 3.03 },
+  { name: "ESG Governance & Board Accountability", category: "G", financial: 4.00, impact: 3.33 },
+  { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.50, impact: 3.70 }
 ];
 ```
 
@@ -258,76 +260,76 @@ const topics = [
 ```js
 const stakeholderScores = {
   investors: [
-    { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 4.6, impact: 4.2 },
-    { name: "Energy Management & Renewable Transition", category: "E", financial: 4.4, impact: 3.9 },
-    { name: "Water Stewardship", category: "E", financial: 4.1, impact: 3.8 },
-    { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.2, impact: 4.3 },
-    { name: "Waste Generation & Circular Economy", category: "E", financial: 3.5, impact: 3.7 },
-    { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.0, impact: 4.5 },
-    { name: "Air Quality & Process Emissions", category: "E", financial: 3.0, impact: 3.4 },
-    { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.9, impact: 4.4 },
-    { name: "Occupational Health & Safety", category: "S", financial: 4.0, impact: 4.2 },
-    { name: "Labor Rights & Working Conditions", category: "S", financial: 4.3, impact: 4.5 },
-    { name: "Responsible Minerals Sourcing", category: "S", financial: 4.5, impact: 4.7 },
-    { name: "Community Impact & Local Employment", category: "S", financial: 2.8, impact: 3.5 },
-    { name: "Workforce Development & Skills", category: "S", financial: 3.9, impact: 3.4 },
-    { name: "Diversity, Equity & Inclusion", category: "S", financial: 3.2, impact: 3.4 },
-    { name: "ESG Governance & Board Accountability", category: "G", financial: 4.6, impact: 4.2 },
-    { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.9, impact: 4.5 }
+    { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 5.0, impact: 4.5 },
+    { name: "Energy Management & Renewable Transition", category: "E", financial: 3.9, impact: 3.8 },
+    { name: "Water Stewardship", category: "E", financial: 3.3, impact: 3.0 },
+    { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.7, impact: 3.8 },
+    { name: "Waste Generation & Circular Economy", category: "E", financial: 3.7, impact: 3.4 },
+    { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.3, impact: 4.1 },
+    { name: "Air Quality & Process Emissions", category: "E", financial: 2.3, impact: 1.7 },
+    { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.6, impact: 3.7 },
+    { name: "Occupational Health & Safety", category: "S", financial: 5.0, impact: 3.9 },
+    { name: "Labor Rights & Working Conditions", category: "S", financial: 4.5, impact: 4.5 },
+    { name: "Responsible Minerals Sourcing", category: "S", financial: 3.9, impact: 3.4 },
+    { name: "Community Impact & Local Employment", category: "S", financial: 3.2, impact: 2.2 },
+    { name: "Workforce Development & Skills", category: "S", financial: 3.8, impact: 2.6 },
+    { name: "Diversity, Equity & Inclusion", category: "S", financial: 2.4, impact: 2.9 },
+    { name: "ESG Governance & Board Accountability", category: "G", financial: 4.7, impact: 3.2 },
+    { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 5.0, impact: 3.8 }
   ],
   customers: [
-    { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 4.0, impact: 4.7 },
-    { name: "Energy Management & Renewable Transition", category: "E", financial: 3.5, impact: 4.0 },
-    { name: "Water Stewardship", category: "E", financial: 3.0, impact: 3.5 },
-    { name: "Hazardous Materials & Chemical Management", category: "E", financial: 3.9, impact: 4.2 },
-    { name: "Waste Generation & Circular Economy", category: "E", financial: 4.2, impact: 4.5 },
-    { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.3, impact: 4.8 },
-    { name: "Air Quality & Process Emissions", category: "E", financial: 2.5, impact: 3.0 },
-    { name: "Product End-of-Life & E-Waste", category: "E", financial: 4.6, impact: 4.7 },
-    { name: "Occupational Health & Safety", category: "S", financial: 3.6, impact: 3.9 },
-    { name: "Labor Rights & Working Conditions", category: "S", financial: 4.7, impact: 4.8 },
-    { name: "Responsible Minerals Sourcing", category: "S", financial: 4.8, impact: 4.9 },
-    { name: "Community Impact & Local Employment", category: "S", financial: 2.5, impact: 3.2 },
-    { name: "Workforce Development & Skills", category: "S", financial: 3.2, impact: 3.0 },
-    { name: "Diversity, Equity & Inclusion", category: "S", financial: 3.0, impact: 3.2 },
-    { name: "ESG Governance & Board Accountability", category: "G", financial: 3.8, impact: 3.5 },
-    { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.5, impact: 4.1 }
+    { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 4.3, impact: 5.0 },
+    { name: "Energy Management & Renewable Transition", category: "E", financial: 3.6, impact: 4.3 },
+    { name: "Water Stewardship", category: "E", financial: 2.7, impact: 3.7 },
+    { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.2, impact: 4.5 },
+    { name: "Waste Generation & Circular Economy", category: "E", financial: 3.0, impact: 4.0 },
+    { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 3.8, impact: 4.9 },
+    { name: "Air Quality & Process Emissions", category: "E", financial: 1.6, impact: 2.2 },
+    { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.0, impact: 4.7 },
+    { name: "Occupational Health & Safety", category: "S", financial: 4.6, impact: 4.3 },
+    { name: "Labor Rights & Working Conditions", category: "S", financial: 3.6, impact: 5.0 },
+    { name: "Responsible Minerals Sourcing", category: "S", financial: 3.2, impact: 3.7 },
+    { name: "Community Impact & Local Employment", category: "S", financial: 2.7, impact: 2.4 },
+    { name: "Workforce Development & Skills", category: "S", financial: 3.3, impact: 3.1 },
+    { name: "Diversity, Equity & Inclusion", category: "S", financial: 2.1, impact: 3.3 },
+    { name: "ESG Governance & Board Accountability", category: "G", financial: 3.8, impact: 3.7 },
+    { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.5, impact: 4.0 }
   ],
   employees: [
-    { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 2.5, impact: 3.8 },
-    { name: "Energy Management & Renewable Transition", category: "E", financial: 2.2, impact: 3.0 },
-    { name: "Water Stewardship", category: "E", financial: 3.2, impact: 4.2 },
-    { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.5, impact: 4.8 },
-    { name: "Waste Generation & Circular Economy", category: "E", financial: 2.8, impact: 3.5 },
-    { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 2.0, impact: 3.2 },
-    { name: "Air Quality & Process Emissions", category: "E", financial: 4.4, impact: 4.6 },
-    { name: "Product End-of-Life & E-Waste", category: "E", financial: 2.4, impact: 3.6 },
-    { name: "Occupational Health & Safety", category: "S", financial: 4.8, impact: 4.9 },
-    { name: "Labor Rights & Working Conditions", category: "S", financial: 4.9, impact: 4.9 },
-    { name: "Responsible Minerals Sourcing", category: "S", financial: 2.6, impact: 3.8 },
-    { name: "Community Impact & Local Employment", category: "S", financial: 4.2, impact: 4.5 },
-    { name: "Workforce Development & Skills", category: "S", financial: 4.6, impact: 4.2 },
-    { name: "Diversity, Equity & Inclusion", category: "S", financial: 4.1, impact: 4.3 },
-    { name: "ESG Governance & Board Accountability", category: "G", financial: 3.0, impact: 3.2 },
-    { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 3.5, impact: 3.6 }
+    { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 3.8, impact: 4.0 },
+    { name: "Energy Management & Renewable Transition", category: "E", financial: 2.8, impact: 3.6 },
+    { name: "Water Stewardship", category: "E", financial: 2.0, impact: 2.6 },
+    { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.3, impact: 4.1 },
+    { name: "Waste Generation & Circular Economy", category: "E", financial: 2.4, impact: 3.1 },
+    { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 2.9, impact: 3.8 },
+    { name: "Air Quality & Process Emissions", category: "E", financial: 1.9, impact: 1.8 },
+    { name: "Product End-of-Life & E-Waste", category: "E", financial: 2.3, impact: 3.2 },
+    { name: "Occupational Health & Safety", category: "S", financial: 5.0, impact: 4.7 },
+    { name: "Labor Rights & Working Conditions", category: "S", financial: 4.1, impact: 5.0 },
+    { name: "Responsible Minerals Sourcing", category: "S", financial: 3.5, impact: 3.7 },
+    { name: "Community Impact & Local Employment", category: "S", financial: 3.3, impact: 2.4 },
+    { name: "Workforce Development & Skills", category: "S", financial: 3.7, impact: 3.1 },
+    { name: "Diversity, Equity & Inclusion", category: "S", financial: 2.2, impact: 3.3 },
+    { name: "ESG Governance & Board Accountability", category: "G", financial: 3.7, impact: 3.1 },
+    { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.2, impact: 3.4 }
   ],
   suppliers: [
-    { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 3.8, impact: 4.5 },
-    { name: "Energy Management & Renewable Transition", category: "E", financial: 4.2, impact: 4.3 },
-    { name: "Water Stewardship", category: "E", financial: 2.8, impact: 3.6 },
-    { name: "Hazardous Materials & Chemical Management", category: "E", financial: 3.5, impact: 4.0 },
-    { name: "Waste Generation & Circular Economy", category: "E", financial: 3.2, impact: 3.8 },
-    { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.5, impact: 4.6 },
-    { name: "Air Quality & Process Emissions", category: "E", financial: 2.8, impact: 3.2 },
-    { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.0, impact: 3.8 },
-    { name: "Occupational Health & Safety", category: "S", financial: 3.4, impact: 3.8 },
-    { name: "Labor Rights & Working Conditions", category: "S", financial: 3.8, impact: 4.1 },
-    { name: "Responsible Minerals Sourcing", category: "S", financial: 4.6, impact: 4.8 },
-    { name: "Community Impact & Local Employment", category: "S", financial: 3.0, impact: 3.6 },
-    { name: "Workforce Development & Skills", category: "S", financial: 2.8, impact: 2.8 },
-    { name: "Diversity, Equity & Inclusion", category: "S", financial: 2.5, impact: 2.8 },
-    { name: "ESG Governance & Board Accountability", category: "G", financial: 3.4, impact: 3.0 },
-    { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.4, impact: 4.0 }
+    { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 4.0, impact: 4.6 },
+    { name: "Energy Management & Renewable Transition", category: "E", financial: 3.8, impact: 4.3 },
+    { name: "Water Stewardship", category: "E", financial: 2.4, impact: 3.1 },
+    { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.0, impact: 4.0 },
+    { name: "Waste Generation & Circular Economy", category: "E", financial: 2.9, impact: 3.5 },
+    { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.2, impact: 4.3 },
+    { name: "Air Quality & Process Emissions", category: "E", financial: 1.4, impact: 1.9 },
+    { name: "Product End-of-Life & E-Waste", category: "E", financial: 2.6, impact: 4.0 },
+    { name: "Occupational Health & Safety", category: "S", financial: 4.3, impact: 3.8 },
+    { name: "Labor Rights & Working Conditions", category: "S", financial: 3.4, impact: 4.5 },
+    { name: "Responsible Minerals Sourcing", category: "S", financial: 3.8, impact: 3.6 },
+    { name: "Community Impact & Local Employment", category: "S", financial: 2.4, impact: 1.8 },
+    { name: "Workforce Development & Skills", category: "S", financial: 2.8, impact: 2.3 },
+    { name: "Diversity, Equity & Inclusion", category: "S", financial: 1.7, impact: 2.6 },
+    { name: "ESG Governance & Board Accountability", category: "G", financial: 3.8, impact: 3.3 },
+    { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.3, impact: 3.6 }
   ]
 };
 ```
@@ -335,12 +337,22 @@ const stakeholderScores = {
 ---
 
 ## Brand & Visual Direction
-- Background: white (#FFFFFF)
-- Text: dark grey (#333333)
-- Font: system sans-serif — Inter, -apple-system, or similar
-- Chart border: light grey (#E0E0E0)
-- Grid lines: very light grey (#F0F0F0)
-- Overall feel: minimal, presentation-ready, no decorative elements
+Two distinct brand zones (see CLAUDE.md → Brand for the canonical values):
+
+**Corporate report (top card)** — premium executive look:
+- Page shell: deep navy gradient (#0b2236 → #081a2b)
+- Report surface: white card, 20px radius, soft elevation shadow
+- Header band: navy gradient with a teal→green accent rule, white title + lede
+- Font: Inter (300–800); chart border #E0E0E0, grid lines #F0F0F0
+- Chrome (cards/buttons/panel) may use gradients, shadows, hover lifts —
+  the chart data layer (dots, zones, gridlines, labels) stays clean.
+
+**SustainOS lead magnet (bottom section)** — deliberately off-brand from the
+report: fresh green gradient (#12b886 → #0ca596 → #0b8fb0), bold/catchy copy,
+white "Join the AI Lab" CTA (placeholder href — wire to the real cohort URL).
+
+**Immutable (data encoding):** aggregate dots E #4CAF50 · S #2196F3 · G #FF9800;
+overlay dots E #81C784 · S #64B5F6 · G #FFB74D.
 
 ### Color Reference
 | Purpose | Hex |

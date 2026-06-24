@@ -16,8 +16,8 @@ const CORS = {
 
 // Materiality tier — strict priority order: Highly Material wins first.
 function tierOf(financial, impact) {
-  if (financial >= 3.5 && impact >= 3.5) return "Highly Material";
-  if (financial >= 3.0 || impact >= 3.0) return "Material";
+  if (financial >= 4.0 && impact >= 4.0) return "Highly Material";
+  if (financial >= 3.5 || impact >= 3.5) return "Material";
   if (financial < 2.0 && impact < 2.0) return "Not Material";
   return "Watch List";
 }
@@ -67,9 +67,9 @@ function buildPrompt(payload) {
 The chart plots 16 ESG topics on Financial Materiality (X-axis) vs Impact Materiality (Y-axis), scored 1–5. Scores represent the average across four stakeholder groups: investors, customers, employees, and suppliers.
 
 MATERIALITY ZONES:
-- Highly Material: both axes ≥ 3.5
-- Material: either axis ≥ 3.0 (but not both ≥ 3.5)
-- Watch List: neither axis reaches 3.0
+- Highly Material: both axes ≥ 4.0
+- Material: either axis ≥ 3.5 (but not both ≥ 4.0)
+- Watch List: neither axis reaches 3.5
 - Not Material: both axes < 2.0
 
 CURRENTLY VISIBLE CATEGORIES: ${cats.join(", ")}

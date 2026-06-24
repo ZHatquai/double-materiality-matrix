@@ -43,22 +43,36 @@ Never put the API key in index.html or explain.js as a hardcoded string.
 For local dev: create a `.env` file at project root with `ANTHROPIC_API_KEY=your_key_here` — Netlify CLI reads it automatically.
 
 ## Brand
-No external brand file. All visual values are fixed below — do not deviate.
+Two distinct brand zones on the page — keep them separate:
 
-Hard rules — never override:
-- Background: #FFFFFF · Text: #333333 · Font: Inter, -apple-system, system sans-serif
-- Chart border: #E0E0E0 · Grid lines: #F0F0F0
+**1. Corporate report (top card).** Premium "executive dashboard" look:
+- Page shell: deep navy gradient background (`--navy-800 #0b2236` → `--navy-900 #081a2b`)
+- Report surface: white card, rounded 20px, soft elevation shadow
+- Header band: navy gradient with teal→green accent rule, white title + lede
+- Font: Inter (weights 300–800)
+- Tasteful shadows / gradients / hover lifts are allowed on the chrome (cards,
+  buttons, panel) — but the **chart data layer stays clean**: no shadows or
+  animation on dots, zones, gridlines, or labels.
+
+**2. SustainOS lead magnet (bottom section).** Its OWN brand — deliberately not
+the corporate look. Fresh green gradient (`--so-1 #12b886` → `--so-2 #0ca596`
+→ `--so-3 #0b8fb0`), bold/catchy copy, white CTA button ("Join the AI Lab").
+The CTA href is a placeholder (`#`) — wire it to the real AI Lab / cohort URL.
+
+Immutable — never override (these encode the data):
 - Aggregate dot colors: E = #4CAF50 · S = #2196F3 · G = #FF9800
 - Overlay dot colors: E = #81C784 · S = #64B5F6 · G = #FFB74D
-- No decorative elements, animations, or shadows — presentation-ready only
+- Chart border: #E0E0E0 · Grid lines: #F0F0F0
 
 ## Data
-Two hardcoded const arrays in the script block. Do not alter any scores.
+Two hardcoded const arrays in the script block. Scores are deliberately spread
+across all four materiality tiers (avoid clustering / overlap; not everything is
+Highly Material). The aggregate is the mean of the four stakeholder groups (2dp).
 
 - `topics` — 16 aggregate scores (financial + impact per topic)
 - `stakeholderScores` — object with four keys (investors, customers, employees, suppliers), each holding 16 per-topic scores
 
-Full arrays in docs/product-spec.md — copy exactly.
+Full arrays in docs/product-spec.md — keep index.html and the spec in sync.
 
 ## Reference Docs
 Read before building:
@@ -69,7 +83,9 @@ Read before building:
 ## Business Rules
 - Materiality tier classification uses strict priority order: Highly Material checked
   first, then Material, then Not Material, then Watch List
-- Material zone rendered as full ≥3.0 band first; Highly Material (both axes ≥3.5)
+- Thresholds: Highly Material = both axes ≥ 4.0 · Material = either axis ≥ 3.5
+  (not both ≥ 4.0) · Not Material = both axes < 2.0 · Watch List = everything else
+- Material zone rendered as full ≥3.5 band first; Highly Material (both axes ≥4.0)
   overdrawn on top — never draw the L-shape as a single polygon
 - All 16 topic labels always visible — never on hover — apply collision avoidance
   before finalising (D3 force simulation preferred; manual offset directions acceptable)

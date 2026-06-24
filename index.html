@@ -3,282 +3,453 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Double Materiality of The Corporate</title>
+  <title>Double Materiality of The Corporate · ESG Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
   <style>
     :root {
-      /* Functional ESG palette — fixed by project brand rules, do not deviate */
+      /* Functional ESG palette — these encode the data, never change */
       --agg-e: #4CAF50;  --agg-s: #2196F3;  --agg-g: #FF9800;
       --ovl-e: #81C784;  --ovl-s: #64B5F6;  --ovl-g: #FFB74D;
-      --ink: #333333;
-      --border: #E0E0E0;
-      --grid: #F0F0F0;
-      --muted: #9E9E9E;
+
+      /* Corporate shell palette (chrome only — chart stays on white) */
+      --navy-900: #081a2b;
+      --navy-800: #0b2236;
+      --navy-700: #0e3450;
+      --navy-600: #145374;
+      --accent:   #2ea3a0;   /* teal bridge toward the SustainOS green */
+      --ink:      #1f2d3a;
+      --ink-soft: #51647a;
+      --hair:     #e7ecf1;
+      --border:   #E0E0E0;
+      --grid:     #F0F0F0;
+      --muted:    #9E9E9E;
+
+      /* SustainOS brand */
+      --so-1: #12b886;
+      --so-2: #0ca596;
+      --so-3: #0b8fb0;
     }
 
     * { box-sizing: border-box; }
 
     html, body {
       margin: 0;
-      background: #FFFFFF;
       color: var(--ink);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background:
+        radial-gradient(1100px 620px at 50% -8%, #16466b 0%, rgba(22,70,107,0) 60%),
+        linear-gradient(160deg, var(--navy-800) 0%, var(--navy-900) 70%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
 
-    .wrap {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 40px 32px 64px;
+    .page { max-width: 1180px; margin: 0 auto; padding: 48px 28px 64px; }
+
+    /* ---- Corporate report card ---- */
+    .card {
+      background: #FFFFFF;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 1px 0 rgba(255,255,255,.04),
+                  0 34px 70px -28px rgba(2,12,22,.75),
+                  0 12px 28px -20px rgba(2,12,22,.55);
     }
 
-    h1 {
-      font-size: 20px;
-      font-weight: 600;
-      color: var(--ink);
-      margin: 0 0 24px;
-      letter-spacing: 0;
+    .card-head {
+      position: relative;
+      padding: 38px 48px 32px;
+      color: #fff;
+      background:
+        radial-gradient(700px 240px at 88% -40%, rgba(46,163,160,.45) 0%, rgba(46,163,160,0) 70%),
+        linear-gradient(135deg, var(--navy-700) 0%, var(--navy-800) 58%, #0c2c46 100%);
+      border-bottom: 3px solid transparent;
+      border-image: linear-gradient(90deg, var(--accent), var(--so-1)) 1;
     }
-
-    /* Chart */
-    .chart {
-      width: 100%;
-      max-width: 1100px;
-      height: auto;
-      display: block;
-      margin: 0 auto;
-    }
-    .topic-label { font-family: inherit; }
-    .zone-label {
+    .eyebrow {
       font-size: 11px;
       font-weight: 600;
+      letter-spacing: 0.22em;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      pointer-events: none;
+      color: #8fc6e0;
+      margin: 0 0 12px;
+      display: flex; align-items: center; gap: 10px;
     }
-    .axis-title {
-      font-size: 12px;
-      font-weight: 500;
-      fill: var(--ink);
+    .eyebrow::before {
+      content: ""; width: 26px; height: 2px; border-radius: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--so-1));
     }
+    .card-head h1 {
+      font-size: 31px;
+      line-height: 1.12;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 0 0 12px;
+      color: #ffffff;
+    }
+    .lede {
+      max-width: 760px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      font-weight: 400;
+      color: rgba(255,255,255,.72);
+      margin: 0;
+    }
+
+    .card-body { padding: 30px 40px 40px; }
+
+    /* Tier legend chips */
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 18px; }
+    .legend .li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-soft); }
+    .legend .sw { width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(0,0,0,.06); }
+
+    /* Chart frame */
+    .chart-frame {
+      border: 1px solid var(--hair);
+      border-radius: 14px;
+      background: #FCFDFE;
+      padding: 14px 16px 10px;
+    }
+    .chart { width: 100%; max-width: 1100px; height: auto; display: block; margin: 0 auto; }
+    .topic-label { font-family: inherit; }
+    .zone-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; pointer-events: none;
+    }
+    .axis-title { font-size: 12.5px; font-weight: 600; fill: var(--ink); }
     .tick-label { font-size: 11px; fill: var(--muted); }
 
     /* Controls */
-    .controls { max-width: 1100px; margin: 24px auto 0; }
-    .control-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .controls { max-width: 1100px; margin: 26px auto 0; }
+    .control-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
     .control-row:first-child { margin-top: 0; }
-
     .row-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--muted);
-      margin-right: 8px;
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em;
+      color: var(--ink-soft); margin-right: 6px; font-weight: 600;
     }
 
     /* ESG category toggle buttons */
     .esg-btn {
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      padding: 8px 18px;
-      border: none;
-      border-radius: 0;
-      background: #F5F5F5;
-      color: var(--muted);
-      cursor: pointer;
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      padding: 9px 18px; border: 1px solid var(--hair); border-radius: 999px;
+      background: #F4F6F8; color: var(--ink-soft); cursor: pointer;
+      transition: transform .08s ease, box-shadow .15s ease, background .15s ease;
     }
-    .esg-btn[data-cat="E"].active { background: var(--agg-e); color: #fff; }
-    .esg-btn[data-cat="S"].active { background: var(--agg-s); color: #fff; }
-    .esg-btn[data-cat="G"].active { background: var(--agg-g); color: #fff; }
+    .esg-btn:hover { transform: translateY(-1px); }
+    .esg-btn[data-cat="E"].active { background: var(--agg-e); color: #fff; border-color: transparent; box-shadow: 0 6px 16px -8px rgba(76,175,80,.8); }
+    .esg-btn[data-cat="S"].active { background: var(--agg-s); color: #fff; border-color: transparent; box-shadow: 0 6px 16px -8px rgba(33,150,243,.8); }
+    .esg-btn[data-cat="G"].active { background: var(--agg-g); color: #fff; border-color: transparent; box-shadow: 0 6px 16px -8px rgba(255,152,0,.8); }
 
     /* Stakeholder overlay buttons */
     .sh-btn {
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 400;
-      padding: 8px 16px;
-      border: 1px solid var(--border);
-      border-radius: 0;
-      background: #FFFFFF;
-      color: var(--ink);
-      cursor: pointer;
+      font-family: inherit; font-size: 13px; font-weight: 500;
+      padding: 9px 16px; border: 1px solid var(--border); border-radius: 999px;
+      background: #FFFFFF; color: var(--ink); cursor: pointer;
+      transition: transform .08s ease, box-shadow .15s ease, border-color .15s ease;
     }
+    .sh-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
     .sh-btn.active {
-      border-color: #333333;
-      font-weight: 600;
-      background: #F0F0F0;
+      border-color: var(--navy-700); font-weight: 600; color: #fff;
+      background: linear-gradient(135deg, var(--navy-700), var(--navy-600));
+      box-shadow: 0 8px 18px -10px rgba(11,34,54,.9);
     }
 
     /* Explain button */
     .explain-btn {
-      font-family: inherit;
-      font-size: 12px;
-      width: 100%;
-      padding: 12px;
-      margin-top: 16px;
-      border: 1px solid #333333;
-      border-radius: 0;
-      background: #FFFFFF;
-      color: var(--ink);
-      cursor: pointer;
+      font-family: inherit; font-size: 14px; font-weight: 600;
+      width: 100%; padding: 15px; margin-top: 22px;
+      border: none; border-radius: 12px;
+      background: linear-gradient(135deg, var(--navy-700) 0%, var(--navy-600) 100%);
+      color: #fff; cursor: pointer; letter-spacing: 0.01em;
+      box-shadow: 0 14px 30px -16px rgba(11,34,54,.9);
+      transition: transform .08s ease, box-shadow .15s ease, filter .15s ease;
     }
-    .explain-btn:hover:not(:disabled) { background: #F5F5F5; }
-    .explain-btn:disabled { cursor: default; color: var(--muted); }
+    .explain-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    .explain-btn:disabled { cursor: default; opacity: .65; }
 
     /* Explanation panel */
     .panel {
-      max-width: 1100px;
-      margin: 16px auto 0;
-      background: #FAFAFA;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 16px;
+      max-width: 1100px; margin: 18px auto 0;
+      background: #F7F9FB; border: 1px solid var(--hair);
+      border-radius: 14px; padding: 20px 22px;
     }
     .panel[hidden] { display: none; }
+    .panel-title {
+      font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin: 0 0 10px;
+    }
     .stale-banner {
-      font-size: 12px;
-      color: var(--muted);
-      background: #F0F0F0;
-      padding: 8px 12px;
-      margin: -16px -16px 16px;
-      border-bottom: 1px solid var(--border);
+      font-size: 12px; color: #8a6d1f; background: #fdf3d6;
+      padding: 9px 13px; margin: -20px -22px 16px;
+      border-bottom: 1px solid #f1e2ad; border-radius: 14px 14px 0 0;
     }
     .stale-banner[hidden] { display: none; }
-    .explanation-text { font-size: 13px; line-height: 1.6; color: var(--ink); }
+    .explanation-text { font-size: 13.5px; line-height: 1.65; color: var(--ink); }
     .explanation-text p { margin: 0 0 12px; }
     .explanation-text p:last-child { margin-bottom: 0; }
     .explanation-text.error { color: var(--muted); }
+
+    /* ---- SustainOS lead-magnet (the lower part — its own brand) ---- */
+    .sustainos {
+      position: relative;
+      margin-top: 30px;
+      border-radius: 20px;
+      overflow: hidden;
+      color: #fff;
+      background:
+        radial-gradient(620px 300px at 12% -20%, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 60%),
+        linear-gradient(135deg, var(--so-1) 0%, var(--so-2) 52%, var(--so-3) 100%);
+      box-shadow: 0 30px 60px -30px rgba(7,90,75,.85);
+      padding: 44px 48px 46px;
+    }
+    .so-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 22px; }
+    .so-mark {
+      width: 34px; height: 34px; border-radius: 9px; flex: none;
+      background: rgba(255,255,255,.16);
+      border: 1px solid rgba(255,255,255,.35);
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 17px; color: #fff;
+    }
+    .so-word { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+    .so-word span { font-weight: 500; opacity: .85; }
+    .so-pill {
+      margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: 0.16em;
+      text-transform: uppercase; padding: 6px 12px; border-radius: 999px;
+      background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.32);
+    }
+    .so-headline {
+      font-size: 30px; line-height: 1.12; font-weight: 800;
+      letter-spacing: -0.015em; margin: 0 0 6px; max-width: 820px;
+    }
+    .so-sub { font-size: 17px; font-weight: 600; opacity: .92; margin: 0 0 20px; }
+    .so-body { max-width: 760px; }
+    .so-body p { font-size: 15px; line-height: 1.62; margin: 0 0 13px; color: rgba(255,255,255,.92); }
+    .so-body p strong { color: #fff; font-weight: 700; }
+    .so-flip { font-size: 16px !important; font-weight: 600; color: #fff !important; }
+    .so-cta-line { font-size: 15px; font-weight: 600; margin: 4px 0 18px; color: #fff; }
+    .so-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+    .so-btn {
+      display: inline-flex; align-items: center; gap: 9px;
+      font-family: inherit; font-size: 15.5px; font-weight: 800;
+      padding: 14px 26px; border-radius: 12px; border: none; cursor: pointer;
+      background: #ffffff; color: #0c8f74; text-decoration: none;
+      box-shadow: 0 16px 34px -16px rgba(3,40,33,.85);
+      transition: transform .08s ease, box-shadow .15s ease;
+    }
+    .so-btn:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -16px rgba(3,40,33,.9); }
+    .so-btn .arw { font-size: 18px; }
+    .so-note { font-size: 13px; opacity: .85; }
+
+    .footer-fine {
+      text-align: center; color: rgba(255,255,255,.45);
+      font-size: 12px; margin-top: 26px; letter-spacing: .02em;
+    }
+
+    @media (max-width: 720px) {
+      .card-head, .card-body, .sustainos { padding-left: 22px; padding-right: 22px; }
+      .card-head h1 { font-size: 25px; }
+      .so-headline { font-size: 24px; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>Double Materiality of The Corporate</h1>
+  <div class="page">
 
-    <svg id="chart" class="chart" viewBox="0 0 1100 720" role="img"
-         aria-label="Double materiality scatter plot of 16 ESG topics"></svg>
+    <!-- ============ Corporate report card ============ -->
+    <div class="card">
+      <header class="card-head">
+        <p class="eyebrow">ESG Intelligence · Double Materiality Assessment</p>
+        <h1>Double Materiality of The Corporate</h1>
+        <p class="lede">
+          Sixteen ESG topics positioned on Financial Materiality against Impact Materiality,
+          each scored 1&ndash;5 as the blended view of investors, customers, employees and suppliers.
+          Toggle a category, overlay a stakeholder lens, and generate a boardroom-ready read of the picture.
+        </p>
+      </header>
 
-    <div class="controls">
-      <div class="control-row" id="esgRow">
-        <button class="esg-btn active" data-cat="E">Environmental (E)</button>
-        <button class="esg-btn active" data-cat="S">Social (S)</button>
-        <button class="esg-btn active" data-cat="G">Governance (G)</button>
+      <div class="card-body">
+        <div class="legend" aria-hidden="true">
+          <span class="li"><span class="sw" style="background:#F6D5D5"></span>Highly Material — both axes &ge; 4.0</span>
+          <span class="li"><span class="sw" style="background:#FDE5CC"></span>Material — either axis &ge; 3.5</span>
+          <span class="li"><span class="sw" style="background:#DFE5E8"></span>Watch List</span>
+          <span class="li"><span class="sw" style="background:#ECECEC"></span>Not Material</span>
+        </div>
+
+        <div class="chart-frame">
+          <svg id="chart" class="chart" viewBox="0 0 1100 720" role="img"
+               aria-label="Double materiality scatter plot of 16 ESG topics"></svg>
+        </div>
+
+        <div class="controls">
+          <div class="control-row" id="esgRow">
+            <button class="esg-btn active" data-cat="E">Environmental (E)</button>
+            <button class="esg-btn active" data-cat="S">Social (S)</button>
+            <button class="esg-btn active" data-cat="G">Governance (G)</button>
+          </div>
+
+          <div class="control-row" id="shRow">
+            <span class="row-label">Stakeholder View</span>
+            <button class="sh-btn" data-sh="investors">Investors</button>
+            <button class="sh-btn" data-sh="customers">Customers</button>
+            <button class="sh-btn" data-sh="employees">Employees</button>
+            <button class="sh-btn" data-sh="suppliers">Suppliers</button>
+          </div>
+
+          <button class="explain-btn" id="explainBtn">Explain this view</button>
+        </div>
+
+        <div class="panel" id="panel" hidden>
+          <div class="stale-banner" id="staleBanner" hidden>View has changed — click Explain to refresh.</div>
+          <p class="panel-title">AI Analysis</p>
+          <div class="explanation-text" id="explanationText"></div>
+        </div>
       </div>
-
-      <div class="control-row" id="shRow">
-        <span class="row-label">Stakeholder View:</span>
-        <button class="sh-btn" data-sh="investors">Investors</button>
-        <button class="sh-btn" data-sh="customers">Customers</button>
-        <button class="sh-btn" data-sh="employees">Employees</button>
-        <button class="sh-btn" data-sh="suppliers">Suppliers</button>
-      </div>
-
-      <button class="explain-btn" id="explainBtn">Explain this view</button>
     </div>
 
-    <div class="panel" id="panel" hidden>
-      <div class="stale-banner" id="staleBanner" hidden>View has changed — click Explain to refresh.</div>
-      <div class="explanation-text" id="explanationText"></div>
-    </div>
+    <!-- ============ SustainOS lead magnet (lower part — own brand) ============ -->
+    <section class="sustainos">
+      <div class="so-brand">
+        <span class="so-mark">S</span>
+        <span class="so-word">Sustain<span>OS</span></span>
+        <span class="so-pill">AI Lab</span>
+      </div>
+
+      <h2 class="so-headline">This tool should not exist.</h2>
+      <p class="so-sub">Not because it is hard to build. Because it was never worth building.</p>
+
+      <div class="so-body">
+        <p>
+          A tool this small and specific used to need a sustainability pro to imagine it, a product
+          owner to scope it, a developer to build it, and infrastructure to keep it running. Nobody
+          could justify that cost for something this narrow.
+        </p>
+        <p class="so-flip"><strong>AI just made that cost close to zero.</strong></p>
+        <p>
+          So the math flipped. The future does not belong to the biggest, most generic tools.
+          <strong>It belongs to the smallest, most personal ones, built by the people who actually
+          understand the problem.</strong>
+        </p>
+        <p>
+          I am a sustainability manager. I built this from my own expertise, step by step.
+          And I am not doing it alone.
+        </p>
+        <p>
+          A community of sustainability pros is learning to build exactly this. You can join us.
+        </p>
+      </div>
+
+      <p class="so-cta-line">Cohort one is ongoing — Cohort 2 opens soon.</p>
+      <div class="so-actions">
+        <!-- TODO: replace href="#" with your AI Lab / cohort signup URL -->
+        <a class="so-btn" id="aiLabCta" href="#" target="_blank" rel="noopener">
+          <span class="arw">→</span> Join the AI Lab
+        </a>
+        <span class="so-note">Build the small, personal tools only you can imagine.</span>
+      </div>
+    </section>
+
+    <p class="footer-fine">Double Materiality of The Corporate · Built with SustainOS AI Lab</p>
   </div>
 
   <script>
   // ---------------------------------------------------------------------------
-  // Data — hardcoded, copied exactly from product-spec.md. Do not alter scores.
+  // Data — hardcoded. Aggregate = mean of the four stakeholder groups (2dp).
+  // Scores are spread across all four materiality tiers to avoid overlap.
   // ---------------------------------------------------------------------------
   const topics = [
-    { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 3.73, impact: 4.30 },
-    { name: "Energy Management & Renewable Transition", category: "E", financial: 3.58, impact: 3.80 },
-    { name: "Water Stewardship", category: "E", financial: 3.28, impact: 3.78 },
-    { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.03, impact: 4.33 },
-    { name: "Waste Generation & Circular Economy", category: "E", financial: 3.43, impact: 3.88 },
-    { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 3.70, impact: 4.28 },
-    { name: "Air Quality & Process Emissions", category: "E", financial: 3.18, impact: 3.55 },
-    { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.48, impact: 4.13 },
-    { name: "Occupational Health & Safety", category: "S", financial: 3.95, impact: 4.20 },
-    { name: "Labor Rights & Working Conditions", category: "S", financial: 4.43, impact: 4.58 },
-    { name: "Responsible Minerals Sourcing", category: "S", financial: 4.13, impact: 4.55 },
-    { name: "Community Impact & Local Employment", category: "S", financial: 3.13, impact: 3.70 },
-    { name: "Workforce Development & Skills", category: "S", financial: 3.63, impact: 3.35 },
-    { name: "Diversity, Equity & Inclusion", category: "S", financial: 3.20, impact: 3.43 },
-    { name: "ESG Governance & Board Accountability", category: "G", financial: 3.70, impact: 3.48 },
-    { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.33, impact: 4.05 }
+    { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 4.28, impact: 4.53 },
+    { name: "Energy Management & Renewable Transition", category: "E", financial: 3.53, impact: 4.00 },
+    { name: "Water Stewardship", category: "E", financial: 2.60, impact: 3.10 },
+    { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.30, impact: 4.10 },
+    { name: "Waste Generation & Circular Economy", category: "E", financial: 3.00, impact: 3.50 },
+    { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 3.80, impact: 4.28 },
+    { name: "Air Quality & Process Emissions", category: "E", financial: 1.80, impact: 1.90 },
+    { name: "Product End-of-Life & E-Waste", category: "E", financial: 2.87, impact: 3.90 },
+    { name: "Occupational Health & Safety", category: "S", financial: 4.72, impact: 4.18 },
+    { name: "Labor Rights & Working Conditions", category: "S", financial: 3.90, impact: 4.75 },
+    { name: "Responsible Minerals Sourcing", category: "S", financial: 3.60, impact: 3.60 },
+    { name: "Community Impact & Local Employment", category: "S", financial: 2.90, impact: 2.20 },
+    { name: "Workforce Development & Skills", category: "S", financial: 3.40, impact: 2.78 },
+    { name: "Diversity, Equity & Inclusion", category: "S", financial: 2.10, impact: 3.03 },
+    { name: "ESG Governance & Board Accountability", category: "G", financial: 4.00, impact: 3.33 },
+    { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.50, impact: 3.70 }
   ];
 
   const stakeholderScores = {
     investors: [
-      { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 4.6, impact: 4.2 },
-      { name: "Energy Management & Renewable Transition", category: "E", financial: 4.4, impact: 3.9 },
-      { name: "Water Stewardship", category: "E", financial: 4.1, impact: 3.8 },
-      { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.2, impact: 4.3 },
-      { name: "Waste Generation & Circular Economy", category: "E", financial: 3.5, impact: 3.7 },
-      { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.0, impact: 4.5 },
-      { name: "Air Quality & Process Emissions", category: "E", financial: 3.0, impact: 3.4 },
-      { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.9, impact: 4.4 },
-      { name: "Occupational Health & Safety", category: "S", financial: 4.0, impact: 4.2 },
-      { name: "Labor Rights & Working Conditions", category: "S", financial: 4.3, impact: 4.5 },
-      { name: "Responsible Minerals Sourcing", category: "S", financial: 4.5, impact: 4.7 },
-      { name: "Community Impact & Local Employment", category: "S", financial: 2.8, impact: 3.5 },
-      { name: "Workforce Development & Skills", category: "S", financial: 3.9, impact: 3.4 },
-      { name: "Diversity, Equity & Inclusion", category: "S", financial: 3.2, impact: 3.4 },
-      { name: "ESG Governance & Board Accountability", category: "G", financial: 4.6, impact: 4.2 },
-      { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.9, impact: 4.5 }
+      { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 5.0, impact: 4.5 },
+      { name: "Energy Management & Renewable Transition", category: "E", financial: 3.9, impact: 3.8 },
+      { name: "Water Stewardship", category: "E", financial: 3.3, impact: 3.0 },
+      { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.7, impact: 3.8 },
+      { name: "Waste Generation & Circular Economy", category: "E", financial: 3.7, impact: 3.4 },
+      { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.3, impact: 4.1 },
+      { name: "Air Quality & Process Emissions", category: "E", financial: 2.3, impact: 1.7 },
+      { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.6, impact: 3.7 },
+      { name: "Occupational Health & Safety", category: "S", financial: 5.0, impact: 3.9 },
+      { name: "Labor Rights & Working Conditions", category: "S", financial: 4.5, impact: 4.5 },
+      { name: "Responsible Minerals Sourcing", category: "S", financial: 3.9, impact: 3.4 },
+      { name: "Community Impact & Local Employment", category: "S", financial: 3.2, impact: 2.2 },
+      { name: "Workforce Development & Skills", category: "S", financial: 3.8, impact: 2.6 },
+      { name: "Diversity, Equity & Inclusion", category: "S", financial: 2.4, impact: 2.9 },
+      { name: "ESG Governance & Board Accountability", category: "G", financial: 4.7, impact: 3.2 },
+      { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 5.0, impact: 3.8 }
     ],
     customers: [
-      { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 4.0, impact: 4.7 },
-      { name: "Energy Management & Renewable Transition", category: "E", financial: 3.5, impact: 4.0 },
-      { name: "Water Stewardship", category: "E", financial: 3.0, impact: 3.5 },
-      { name: "Hazardous Materials & Chemical Management", category: "E", financial: 3.9, impact: 4.2 },
-      { name: "Waste Generation & Circular Economy", category: "E", financial: 4.2, impact: 4.5 },
-      { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.3, impact: 4.8 },
-      { name: "Air Quality & Process Emissions", category: "E", financial: 2.5, impact: 3.0 },
-      { name: "Product End-of-Life & E-Waste", category: "E", financial: 4.6, impact: 4.7 },
-      { name: "Occupational Health & Safety", category: "S", financial: 3.6, impact: 3.9 },
-      { name: "Labor Rights & Working Conditions", category: "S", financial: 4.7, impact: 4.8 },
-      { name: "Responsible Minerals Sourcing", category: "S", financial: 4.8, impact: 4.9 },
-      { name: "Community Impact & Local Employment", category: "S", financial: 2.5, impact: 3.2 },
-      { name: "Workforce Development & Skills", category: "S", financial: 3.2, impact: 3.0 },
-      { name: "Diversity, Equity & Inclusion", category: "S", financial: 3.0, impact: 3.2 },
-      { name: "ESG Governance & Board Accountability", category: "G", financial: 3.8, impact: 3.5 },
-      { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.5, impact: 4.1 }
+      { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 4.3, impact: 5.0 },
+      { name: "Energy Management & Renewable Transition", category: "E", financial: 3.6, impact: 4.3 },
+      { name: "Water Stewardship", category: "E", financial: 2.7, impact: 3.7 },
+      { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.2, impact: 4.5 },
+      { name: "Waste Generation & Circular Economy", category: "E", financial: 3.0, impact: 4.0 },
+      { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 3.8, impact: 4.9 },
+      { name: "Air Quality & Process Emissions", category: "E", financial: 1.6, impact: 2.2 },
+      { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.0, impact: 4.7 },
+      { name: "Occupational Health & Safety", category: "S", financial: 4.6, impact: 4.3 },
+      { name: "Labor Rights & Working Conditions", category: "S", financial: 3.6, impact: 5.0 },
+      { name: "Responsible Minerals Sourcing", category: "S", financial: 3.2, impact: 3.7 },
+      { name: "Community Impact & Local Employment", category: "S", financial: 2.7, impact: 2.4 },
+      { name: "Workforce Development & Skills", category: "S", financial: 3.3, impact: 3.1 },
+      { name: "Diversity, Equity & Inclusion", category: "S", financial: 2.1, impact: 3.3 },
+      { name: "ESG Governance & Board Accountability", category: "G", financial: 3.8, impact: 3.7 },
+      { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.5, impact: 4.0 }
     ],
     employees: [
-      { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 2.5, impact: 3.8 },
-      { name: "Energy Management & Renewable Transition", category: "E", financial: 2.2, impact: 3.0 },
-      { name: "Water Stewardship", category: "E", financial: 3.2, impact: 4.2 },
-      { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.5, impact: 4.8 },
-      { name: "Waste Generation & Circular Economy", category: "E", financial: 2.8, impact: 3.5 },
-      { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 2.0, impact: 3.2 },
-      { name: "Air Quality & Process Emissions", category: "E", financial: 4.4, impact: 4.6 },
-      { name: "Product End-of-Life & E-Waste", category: "E", financial: 2.4, impact: 3.6 },
-      { name: "Occupational Health & Safety", category: "S", financial: 4.8, impact: 4.9 },
-      { name: "Labor Rights & Working Conditions", category: "S", financial: 4.9, impact: 4.9 },
-      { name: "Responsible Minerals Sourcing", category: "S", financial: 2.6, impact: 3.8 },
-      { name: "Community Impact & Local Employment", category: "S", financial: 4.2, impact: 4.5 },
-      { name: "Workforce Development & Skills", category: "S", financial: 4.6, impact: 4.2 },
-      { name: "Diversity, Equity & Inclusion", category: "S", financial: 4.1, impact: 4.3 },
-      { name: "ESG Governance & Board Accountability", category: "G", financial: 3.0, impact: 3.2 },
-      { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 3.5, impact: 3.6 }
+      { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 3.8, impact: 4.0 },
+      { name: "Energy Management & Renewable Transition", category: "E", financial: 2.8, impact: 3.6 },
+      { name: "Water Stewardship", category: "E", financial: 2.0, impact: 2.6 },
+      { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.3, impact: 4.1 },
+      { name: "Waste Generation & Circular Economy", category: "E", financial: 2.4, impact: 3.1 },
+      { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 2.9, impact: 3.8 },
+      { name: "Air Quality & Process Emissions", category: "E", financial: 1.9, impact: 1.8 },
+      { name: "Product End-of-Life & E-Waste", category: "E", financial: 2.3, impact: 3.2 },
+      { name: "Occupational Health & Safety", category: "S", financial: 5.0, impact: 4.7 },
+      { name: "Labor Rights & Working Conditions", category: "S", financial: 4.1, impact: 5.0 },
+      { name: "Responsible Minerals Sourcing", category: "S", financial: 3.5, impact: 3.7 },
+      { name: "Community Impact & Local Employment", category: "S", financial: 3.3, impact: 2.4 },
+      { name: "Workforce Development & Skills", category: "S", financial: 3.7, impact: 3.1 },
+      { name: "Diversity, Equity & Inclusion", category: "S", financial: 2.2, impact: 3.3 },
+      { name: "ESG Governance & Board Accountability", category: "G", financial: 3.7, impact: 3.1 },
+      { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.2, impact: 3.4 }
     ],
     suppliers: [
-      { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 3.8, impact: 4.5 },
-      { name: "Energy Management & Renewable Transition", category: "E", financial: 4.2, impact: 4.3 },
-      { name: "Water Stewardship", category: "E", financial: 2.8, impact: 3.6 },
-      { name: "Hazardous Materials & Chemical Management", category: "E", financial: 3.5, impact: 4.0 },
-      { name: "Waste Generation & Circular Economy", category: "E", financial: 3.2, impact: 3.8 },
-      { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.5, impact: 4.6 },
-      { name: "Air Quality & Process Emissions", category: "E", financial: 2.8, impact: 3.2 },
-      { name: "Product End-of-Life & E-Waste", category: "E", financial: 3.0, impact: 3.8 },
-      { name: "Occupational Health & Safety", category: "S", financial: 3.4, impact: 3.8 },
-      { name: "Labor Rights & Working Conditions", category: "S", financial: 3.8, impact: 4.1 },
-      { name: "Responsible Minerals Sourcing", category: "S", financial: 4.6, impact: 4.8 },
-      { name: "Community Impact & Local Employment", category: "S", financial: 3.0, impact: 3.6 },
-      { name: "Workforce Development & Skills", category: "S", financial: 2.8, impact: 2.8 },
-      { name: "Diversity, Equity & Inclusion", category: "S", financial: 2.5, impact: 2.8 },
-      { name: "ESG Governance & Board Accountability", category: "G", financial: 3.4, impact: 3.0 },
-      { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.4, impact: 4.0 }
+      { name: "GHG Emissions (Scopes 1, 2, 3)", category: "E", financial: 4.0, impact: 4.6 },
+      { name: "Energy Management & Renewable Transition", category: "E", financial: 3.8, impact: 4.3 },
+      { name: "Water Stewardship", category: "E", financial: 2.4, impact: 3.1 },
+      { name: "Hazardous Materials & Chemical Management", category: "E", financial: 4.0, impact: 4.0 },
+      { name: "Waste Generation & Circular Economy", category: "E", financial: 2.9, impact: 3.5 },
+      { name: "Upstream Supply Chain Emissions (Scope 3 Cat. 1)", category: "E", financial: 4.2, impact: 4.3 },
+      { name: "Air Quality & Process Emissions", category: "E", financial: 1.4, impact: 1.9 },
+      { name: "Product End-of-Life & E-Waste", category: "E", financial: 2.6, impact: 4.0 },
+      { name: "Occupational Health & Safety", category: "S", financial: 4.3, impact: 3.8 },
+      { name: "Labor Rights & Working Conditions", category: "S", financial: 3.4, impact: 4.5 },
+      { name: "Responsible Minerals Sourcing", category: "S", financial: 3.8, impact: 3.6 },
+      { name: "Community Impact & Local Employment", category: "S", financial: 2.4, impact: 1.8 },
+      { name: "Workforce Development & Skills", category: "S", financial: 2.8, impact: 2.3 },
+      { name: "Diversity, Equity & Inclusion", category: "S", financial: 1.7, impact: 2.6 },
+      { name: "ESG Governance & Board Accountability", category: "G", financial: 3.8, impact: 3.3 },
+      { name: "Multi-Jurisdictional Regulatory Compliance & Ethics", category: "G", financial: 4.3, impact: 3.6 }
     ]
   };
 
@@ -331,19 +502,20 @@
   const labelG   = root.append("g");   // topic labels
 
   // --- Background zones (overdraw to build the L-shapes) ---
+  // Thresholds: Highly Material both axes >= 4.0 · Material either axis >= 3.5
   // Watch List square, Not Material corner overdrawn on top
-  zoneRect(zonesG, 1, 3, 1, 3, "#DFE5E8");   // Watch List (blue-grey tint)
-  zoneRect(zonesG, 1, 2, 1, 2, "#ECECEC");   // Not Material (grey tint) overdraw
-  // Material full ">=3 on either axis" band (two rects), then Highly Material on top
-  zoneRect(zonesG, 3, 5, 1, 5, "#FDE5CC");   // Material vertical strip
-  zoneRect(zonesG, 1, 3, 3, 5, "#FDE5CC");   // Material horizontal strip
-  zoneRect(zonesG, 3.5, 5, 3.5, 5, "#F6D5D5"); // Highly Material overdraw
+  zoneRect(zonesG, 1, 3.5, 1, 3.5, "#DFE5E8");   // Watch List (blue-grey tint)
+  zoneRect(zonesG, 1, 2, 1, 2, "#ECECEC");       // Not Material (grey tint) overdraw
+  // Material full "either axis >= 3.5" band (two rects), then Highly Material on top
+  zoneRect(zonesG, 3.5, 5, 1, 5, "#FDE5CC");     // Material vertical strip
+  zoneRect(zonesG, 1, 3.5, 3.5, 5, "#FDE5CC");   // Material horizontal strip
+  zoneRect(zonesG, 4, 5, 4, 5, "#F6D5D5");       // Highly Material overdraw
 
   // Zone labels (tier name, in zone fill colour at full strength)
   const zoneLabels = [
     { text: "NOT MATERIAL",    fx: 1.5,  fy: 1.5,  color: "#9E9E9E", anchor: "middle" },
-    { text: "WATCH LIST",      fx: 2.5,  fy: 2.5,  color: "#607D8B", anchor: "middle" },
-    { text: "MATERIAL",        fx: 4.4,  fy: 1.6,  color: "#F57C00", anchor: "middle" },
+    { text: "WATCH LIST",      fx: 2.65, fy: 2.55, color: "#607D8B", anchor: "middle" },
+    { text: "MATERIAL",        fx: 4.45, fy: 1.55, color: "#F57C00", anchor: "middle" },
     { text: "HIGHLY MATERIAL", fx: 4.92, fy: 4.92, color: "#D32F2F", anchor: "end" }
   ];
   zonesG.selectAll(".zone-label").data(zoneLabels).enter().append("text")
