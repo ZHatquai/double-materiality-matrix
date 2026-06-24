@@ -57,7 +57,7 @@ Two distinct brand zones on the page — keep them separate:
 **2. SustainOS lead magnet (bottom section).** Its OWN brand — deliberately not
 the corporate look. Fresh green gradient (`--so-1 #12b886` → `--so-2 #0ca596`
 → `--so-3 #0b8fb0`), bold/catchy copy, white CTA button ("Join the AI Lab").
-The CTA href is a placeholder (`#`) — wire it to the real AI Lab / cohort URL.
+The CTA links to https://ailab.sustainos.io.
 
 Immutable — never override (these encode the data):
 - Aggregate dot colors: E = #4CAF50 · S = #2196F3 · G = #FF9800

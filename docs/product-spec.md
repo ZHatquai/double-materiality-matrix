@@ -349,7 +349,7 @@ Two distinct brand zones (see CLAUDE.md → Brand for the canonical values):
 
 **SustainOS lead magnet (bottom section)** — deliberately off-brand from the
 report: fresh green gradient (#12b886 → #0ca596 → #0b8fb0), bold/catchy copy,
-white "Join the AI Lab" CTA (placeholder href — wire to the real cohort URL).
+white "Join the AI Lab" CTA linking to https://ailab.sustainos.io.
 
 **Immutable (data encoding):** aggregate dots E #4CAF50 · S #2196F3 · G #FF9800;
 overlay dots E #81C784 · S #64B5F6 · G #FFB74D.
